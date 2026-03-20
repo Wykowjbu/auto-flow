@@ -184,6 +184,7 @@ function renderModelOptions(kind) {
     case NODE_KINDS.IMAGE_TO_VIDEO:
       return VIDEO_MODELS;
     case NODE_KINDS.UPLOAD:
+    case NODE_KINDS.MERGE_VIDEOS:
       return [];
     default:
       return GEMINI_IMAGE_MODELS;
@@ -206,6 +207,9 @@ const WorkflowNode = memo(function WorkflowNode({ data, selected }) {
   const durationOptions = useMemo(() => getDurationOptions(data.model), [data.model]);
   const modelOptions = useMemo(() => renderModelOptions(data.kind), [data.kind]);
   const isNoteNode = data.kind === NODE_KINDS.NOTE;
+  const isUploadNode = data.kind === NODE_KINDS.UPLOAD;
+  const isMergeVideosNode = data.kind === NODE_KINDS.MERGE_VIDEOS;
+  const showsAiFields = !isUploadNode && !isMergeVideosNode;
   const outputItems = data.outputs?.items ?? [];
 
   async function handleUploadChange(event) {
@@ -341,7 +345,7 @@ const WorkflowNode = memo(function WorkflowNode({ data, selected }) {
 
       {data.detailsOpen ? (
         <section className="node-section">
-          {data.kind !== NODE_KINDS.UPLOAD ? (
+          {showsAiFields ? (
             <>
               <label className="field">
                 <span>API key</span>
@@ -381,7 +385,7 @@ const WorkflowNode = memo(function WorkflowNode({ data, selected }) {
             </>
           ) : null}
 
-          {data.kind === NODE_KINDS.UPLOAD ? (
+          {isUploadNode ? (
             <label className="field upload-field">
               <span>Upload image/video</span>
               <input
@@ -399,6 +403,27 @@ const WorkflowNode = memo(function WorkflowNode({ data, selected }) {
                 </div>
               ) : null}
             </label>
+          ) : null}
+
+          {isMergeVideosNode ? (
+            <div className="details-stack">
+              <label className="field">
+                <span>Merge API URL</span>
+                <input
+                  className="nodrag"
+                  type="url"
+                  placeholder="http://localhost:3000"
+                  value={data.settings.mergeApiBaseUrl ?? ''}
+                  onChange={(event) =>
+                    patchNodeSettings(nodeId, { mergeApiBaseUrl: event.target.value })
+                  }
+                />
+              </label>
+              <p className="overview-empty">
+                Noi toi da 5 video vao cac cong Video 1 - Video 5. Node se goi API merge theo
+                dung thu tu handle.
+              </p>
+            </div>
           ) : null}
 
           {[

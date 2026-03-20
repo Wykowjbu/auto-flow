@@ -359,6 +359,99 @@ function buildReferenceImages(hydratedAssets) {
     }));
 }
 
+function normalizeMergeApiBaseUrl(value = '') {
+  const raw =
+    value?.trim()
+    || process.env.MERGE_VIDEO_API_BASE_URL?.trim()
+    || 'http://localhost:3000';
+
+  return raw.replace(/\/api\/videos\/merge\/?$/i, '').replace(/\/+$/, '');
+}
+
+function collectOrderedMergeVideos(hydratedAssets) {
+  const orderedHandles = ['video-1', 'video-2', 'video-3', 'video-4', 'video-5'];
+  const orderedVideos = [];
+
+  for (const handle of orderedHandles) {
+    const assets = hydratedAssets.assetsByHandle[handle] ?? [];
+    for (const asset of assets) {
+      if (asset.kind !== 'video') {
+        throw new Error(`Merge Videos chi nhan video o input ${handle}.`);
+      }
+
+      orderedVideos.push(asset);
+    }
+  }
+
+  if (orderedVideos.length < 2) {
+    throw new Error('Merge Videos can it nhat 2 video dau vao.');
+  }
+
+  if (orderedVideos.length > 5) {
+    throw new Error('Merge Videos chi ho tro toi da 5 video.');
+  }
+
+  return orderedVideos;
+}
+
+async function runMergeVideosNode({ settings, hydratedAssets }) {
+  const mergeApiBaseUrl = normalizeMergeApiBaseUrl(settings.mergeApiBaseUrl);
+  const orderedVideos = collectOrderedMergeVideos(hydratedAssets);
+  const formData = new FormData();
+
+  orderedVideos.forEach((asset, index) => {
+    const extension = extensionFromMime(asset.mimeType);
+    const fileName = asset.name || `video-${index + 1}.${extension}`;
+    const blob = new Blob([Buffer.from(asset.base64, 'base64')], {
+      type: asset.mimeType || 'video/mp4',
+    });
+
+    formData.append('videos', blob, fileName);
+  });
+
+  const mergeResponse = await fetch(`${mergeApiBaseUrl}/api/videos/merge`, {
+    method: 'POST',
+    body: formData,
+  });
+  const mergeJson = await mergeResponse.json().catch(() => ({}));
+
+  if (!mergeResponse.ok) {
+    throw new Error(mergeJson.error ?? 'Khong goi duoc API merge video.');
+  }
+
+  if (!mergeJson.videoUrl) {
+    throw new Error('API merge video khong tra ve videoUrl.');
+  }
+
+  const mergedVideoUrl = new URL(mergeJson.videoUrl, `${mergeApiBaseUrl}/`).toString();
+  const mergedVideoResponse = await fetch(mergedVideoUrl);
+
+  if (!mergedVideoResponse.ok) {
+    throw new Error('Khong tai duoc video da ghep tu merge API.');
+  }
+
+  const mimeType = mergedVideoResponse.headers.get('content-type')?.split(';')[0] || 'video/mp4';
+  const arrayBuffer = await mergedVideoResponse.arrayBuffer();
+  const savedVideo = await saveBinaryAsset({
+    base64: Buffer.from(arrayBuffer).toString('base64'),
+    mimeType,
+    prefix: 'merge-videos',
+  });
+
+  return {
+    overview: `Da ghep ${orderedVideos.length} video theo thu tu Video 1 -> Video ${orderedVideos.length}.`,
+    outputs: {
+      items: [savedVideo],
+      text: '',
+      meta: {
+        mergeApiBaseUrl,
+        sourceCount: orderedVideos.length,
+        order: orderedVideos.map((asset) => asset.name),
+      },
+    },
+  };
+}
+
 async function runVideoNode({ apiKey, prompt, model, settings, hydratedAssets, kind }) {
   ensureApiKey(apiKey);
   if (!prompt?.trim()) {
@@ -487,6 +580,11 @@ app.post('/api/run-node', async (req, res) => {
         settings,
         hydratedAssets,
         kind,
+      });
+    } else if (kind === 'merge-videos') {
+      result = await runMergeVideosNode({
+        settings,
+        hydratedAssets,
       });
     } else {
       throw new Error('Node type không được hỗ trợ.');

@@ -7,6 +7,7 @@ export const NODE_KINDS = {
   IMAGEN_GENERATION: 'imagen-generation',
   TEXT_TO_VIDEO: 'text-to-video',
   IMAGE_TO_VIDEO: 'image-to-video',
+  MERGE_VIDEOS: 'merge-videos',
 };
 
 export const GEMINI_IMAGE_MODELS = [
@@ -143,6 +144,24 @@ export const NODE_LIBRARY = [
       sources: [{ id: 'video-output', label: 'Video' }],
     },
   },
+  {
+    kind: NODE_KINDS.MERGE_VIDEOS,
+    title: 'Merge Videos',
+    shortTitle: 'Merge Videos',
+    description: 'Ghép tối đa 5 video theo thứ tự các input handle.',
+    accent: '#18c878',
+    category: 'Videos',
+    handles: {
+      targets: [
+        { id: 'video-1', label: 'Video 1' },
+        { id: 'video-2', label: 'Video 2' },
+        { id: 'video-3', label: 'Video 3' },
+        { id: 'video-4', label: 'Video 4' },
+        { id: 'video-5', label: 'Video 5' },
+      ],
+      sources: [{ id: 'merged-video', label: 'Merged video' }],
+    },
+  },
 ];
 
 export const NODE_LIBRARY_BY_KIND = Object.fromEntries(
@@ -260,6 +279,14 @@ export function createDefaultNodeData(kind) {
           resolution: '720p',
           durationSeconds: 8,
           personGeneration: 'allow_adult',
+        },
+      };
+    case NODE_KINDS.MERGE_VIDEOS:
+      return {
+        ...createBaseData(kind),
+        overview: 'Noi toi da 5 video vao node nay de ghep theo thu tu Video 1 -> Video 5.',
+        settings: {
+          mergeApiBaseUrl: 'http://localhost:3000',
         },
       };
     default:
