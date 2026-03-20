@@ -174,7 +174,7 @@ export const useWorkflowStore = create(
               ...connection,
               id: `edge-${crypto.randomUUID()}`,
               animated: true,
-              type: 'smoothstep',
+              type: 'deletable',
             },
             state.edges,
           ),
@@ -194,6 +194,20 @@ export const useWorkflowStore = create(
             selectedNodeId: node.id,
           };
         });
+      },
+
+      deleteNode: (nodeId) => {
+        set((state) => ({
+          nodes: state.nodes.filter((node) => node.id !== nodeId),
+          edges: state.edges.filter((edge) => edge.source !== nodeId && edge.target !== nodeId),
+          selectedNodeId: state.selectedNodeId === nodeId ? null : state.selectedNodeId,
+        }));
+      },
+
+      deleteEdge: (edgeId) => {
+        set((state) => ({
+          edges: state.edges.filter((edge) => edge.id !== edgeId),
+        }));
       },
 
       patchNodeData: (nodeId, patch) => {

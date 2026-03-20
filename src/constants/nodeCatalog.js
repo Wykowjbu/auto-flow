@@ -188,7 +188,7 @@ export function createDefaultNodeData(kind) {
       return {
         ...createBaseData(kind),
         overview: 'Node ghi chú để bạn note nhanh trong canvas.',
-        noteText: 'Click Details de viet ghi chu cho workflow.',
+        noteText: 'Ghi chu nhanh cho workflow cua ban...',
       };
     case NODE_KINDS.IMAGE_GENERATION:
       return {
