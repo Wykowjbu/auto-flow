@@ -1,3 +1,4 @@
+import JSZip from 'jszip';
 import { NODE_KINDS } from '../constants/nodeCatalog.js';
 
 export function inferAssetKind(mimeType = '', fileName = '') {
@@ -183,6 +184,54 @@ export async function downloadAssetWithName(asset, fileName) {
   const anchor = document.createElement('a');
   anchor.href = blobUrl;
   anchor.download = fileName;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(blobUrl);
+}
+
+export async function downloadAssetsArchive(assets, archiveName = 'media-flow-assets.zip') {
+  const normalizedAssets = dedupeAssets(assets);
+  if (!normalizedAssets.length) {
+    return;
+  }
+
+  const zip = new JSZip();
+  let imageIndex = 0;
+  let videoIndex = 0;
+  let binaryIndex = 0;
+
+  for (const asset of normalizedAssets) {
+    const source = asset.url ?? asset.dataUrl;
+    if (!source) {
+      continue;
+    }
+
+    const response = await fetch(source);
+    const buffer = await response.arrayBuffer();
+    const extension = fileExtensionFromMime(asset.mimeType, asset.name);
+
+    if (asset.kind === 'video') {
+      videoIndex += 1;
+      zip.file(`videos/video-${videoIndex}.${extension}`, buffer);
+      continue;
+    }
+
+    if (asset.kind === 'image') {
+      imageIndex += 1;
+      zip.file(`images/image-${imageIndex}.${extension}`, buffer);
+      continue;
+    }
+
+    binaryIndex += 1;
+    zip.file(`files/file-${binaryIndex}.${extension}`, buffer);
+  }
+
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const anchor = document.createElement('a');
+  const blobUrl = URL.createObjectURL(blob);
+  anchor.href = blobUrl;
+  anchor.download = archiveName;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();

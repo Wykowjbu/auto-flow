@@ -6,6 +6,7 @@ import {
   ReactFlow,
   useReactFlow,
 } from '@xyflow/react';
+import DeletableEdge from './DeletableEdge.jsx';
 import WorkflowNode from './WorkflowNode.jsx';
 import { useWorkflowStore } from '../store/workflowStore.js';
 
@@ -13,11 +14,15 @@ const nodeTypes = {
   workflowNode: WorkflowNode,
 };
 
+const edgeTypes = {
+  deletable: DeletableEdge,
+};
+
 const defaultEdgeOptions = {
   animated: true,
-  type: 'smoothstep',
+  type: 'deletable',
   style: {
-    stroke: '#6a6a6a',
+    stroke: 'var(--text-muted)',
     strokeWidth: 2,
   },
 };
@@ -74,6 +79,7 @@ export default function FlowCanvas({ theme }) {
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
         defaultEdgeOptions={defaultEdgeOptions}
         fitView
         minZoom={0.35}
